@@ -69,6 +69,10 @@ public class SyncTcpClient implements AutoCloseable {
         if (socket != null) socket.setSoTimeout(timeoutMs);
     }
 
+    public boolean isConnected() {
+        return socket != null && socket.isConnected() && !socket.isClosed();
+    }
+
     @Override
     public void close() {
         try {
@@ -140,20 +144,6 @@ public class SyncTcpClient implements AutoCloseable {
         List<String> names = new ArrayList<>(count);
         for (int i = 0; i < count; i++) names.add(readString(in));
         return names;
-    }
-
-    public List<String> getAutoScope() throws IOException {
-        writeHeader(SyncProtocol.OP_GET_AUTO_SCOPE);
-        out.flush();
-        byte status = in.readByte();
-        if (status != SyncProtocol.STATUS_OK) return List.of();
-        int count = in.readInt();
-        if (count < 0 || count > SyncProtocol.MAX_INDEX_NAMES) {
-            throw new IOException("auto scope count out of bounds: " + count);
-        }
-        List<String> scope = new ArrayList<>(count);
-        for (int i = 0; i < count; i++) scope.add(readString(in));
-        return scope;
     }
 
     public byte[] getManifest(String name) throws IOException {

@@ -78,43 +78,6 @@ public class LocalIndex {
         }
     }
 
-    public void loadForScoped(SyncManifest manifest) {
-        mods.clear();
-        modsByModId.clear();
-        files.clear();
-
-        boolean needMods = (manifest.mods != null && !manifest.mods.isEmpty());
-        if (!needMods && manifest.removed != null) {
-            for (var r : manifest.removed) {
-                if ("MOD".equals(r.category)) {
-                    needMods = true;
-                    break;
-                }
-            }
-        }
-        if (needMods) scanMods(gameDir.resolve("mods"));
-
-        if (manifest.files != null) {
-            for (var f : manifest.files) {
-                if (f.path.indexOf('/') < 0) {
-                    indexRootFile(f.path);
-                } else {
-                    indexSingleFile(f.path);
-                }
-            }
-        }
-        if (manifest.removed != null) {
-            for (var r : manifest.removed) {
-                if (!"FILE".equals(r.category)) continue;
-                if (r.key.indexOf('/') < 0) {
-                    indexRootFile(r.key);
-                } else {
-                    indexSingleFile(r.key);
-                }
-            }
-        }
-    }
-
     private void indexSingleFile(String relPath) {
         if (relPath == null || relPath.isEmpty()) return;
         Path base = gameDir.toAbsolutePath().normalize();

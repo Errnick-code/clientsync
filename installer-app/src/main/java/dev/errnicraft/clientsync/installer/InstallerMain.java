@@ -21,7 +21,6 @@ public class InstallerMain {
     private static final String CARD_SYNC = "sync";
     private static final String CARD_PROGRESS = "progress";
     private static final String CARD_VERSION_MISMATCH = "version_mismatch";
-    private static final String CARD_AUTO_CHECK = "auto_check";
 
     private final Path gameDir = Path.of("").toAbsolutePath();
     private final Preferences prefs = Preferences.userNodeForPackage(InstallerMain.class);
@@ -39,6 +38,8 @@ public class InstallerMain {
     private List<DiffEntry> diff;
     private dev.errnicraft.clientsync.sync.LocalIndex localIndex;
     private String serverAddress;
+    private volatile FileInstaller activeInstaller;
+    private volatile SwingWorker<Void, Void> installWorker;
 
     private enum Phase { IDLE, DOWNLOADING, APPLYING, DONE }
     private volatile Phase phase = Phase.IDLE;
@@ -47,34 +48,18 @@ public class InstallerMain {
     private final String clientLoader;
     private final String clientLoaderVersion;
     private String mismatchKind;
-    private final String autoAddress;
-    private final long gamePid;
 
     public static void main(String[] args) {
         String version = args.length > 0 ? args[0] : "unknown";
         String loader = args.length > 1 ? args[1] : "unknown";
         String loaderVersion = args.length > 2 ? args[2] : "unknown";
-        String autoAddress = null;
-        long gamePid = 0;
-        for (int i = 0; i < args.length - 1; i++) {
-            if ("--auto-update".equals(args[i])) {
-                autoAddress = args[i + 1];
-            } else if ("--game-pid".equals(args[i])) {
-                try {
-                    gamePid = Long.parseLong(args[i + 1]);
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        final String autoAddr = autoAddress;
-        final long gPid = gamePid;
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
             System.err.println("[ClientSync-Installer] Uncaught exception in thread " + t.getName() + ":");
             e.printStackTrace();
         });
         SwingUtilities.invokeLater(() -> {
             try {
-                new InstallerMain(version, loader, loaderVersion, autoAddr, gPid).start();
+                new InstallerMain(version, loader, loaderVersion).start();
             } catch (Throwable e) {
                 System.err.println("[ClientSync-Installer] Failed to start installer UI:");
                 e.printStackTrace();
@@ -82,12 +67,10 @@ public class InstallerMain {
         });
     }
 
-    public InstallerMain(String clientVersion, String clientLoader, String clientLoaderVersion, String autoAddress, long gamePid) {
+    public InstallerMain(String clientVersion, String clientLoader, String clientLoaderVersion) {
         this.clientVersion = clientVersion;
         this.clientLoader = clientLoader;
         this.clientLoaderVersion = clientLoaderVersion;
-        this.autoAddress = autoAddress;
-        this.gamePid = gamePid;
     }
 
     private void start() {
@@ -121,28 +104,14 @@ public class InstallerMain {
 
         String savedAddress = prefs.get("server_address", "");
         String savedLang = prefs.get("language", null);
-        boolean savedAutoUpdate = !"false".equals(prefs.get("auto_update_on_launch", "true"));
         List<String> history = loadAddressHistory();
         addressPanel = new AddressPanel(savedAddress, savedLang, themeMode, history, this::onConnect, this::onLangChange,
-                this::onThemeChange, this::onAddressHistoryChanged, savedAutoUpdate, this::onAutoUpdateChange);
+                this::onThemeChange, this::onAddressHistoryChanged);
         cards.add(addressPanel, CARD_ADDRESS);
 
         frame.setContentPane(cards);
         frame.getContentPane().setBackground(Theme.bg());
         Theme.retheme(addressPanel);
-
-        if (autoAddress != null && !autoAddress.isBlank()) {
-            JPanel checkPanel = new JPanel(new BorderLayout());
-            checkPanel.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-            JLabel label = new JLabel(I18n.get(addressPanel.currentLang(), "auto_update_checking"), SwingConstants.CENTER);
-            label.setFont(label.getFont().deriveFont(14f));
-            checkPanel.add(label, BorderLayout.CENTER);
-            cards.add(checkPanel, CARD_AUTO_CHECK);
-            cardLayout.show(cards, CARD_AUTO_CHECK);
-            frame.setVisible(true);
-            runAutoUpdate(autoAddress);
-            return;
-        }
 
         cardLayout.show(cards, CARD_ADDRESS);
         frame.setVisible(true);
@@ -167,10 +136,6 @@ public class InstallerMain {
 
     private void onLangChange(String lang) {
         prefs.put("language", lang);
-    }
-
-    private void onAutoUpdateChange(boolean enabled) {
-        prefs.put("auto_update_on_launch", enabled ? "true" : "false");
     }
 
     private static final String HISTORY_SEPARATOR = "\n";
@@ -219,12 +184,22 @@ public class InstallerMain {
                 frame, message, title, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 
         if (result == JOptionPane.YES_OPTION) {
+            if (phase == Phase.DOWNLOADING) {
+                cancelActiveDownload();
+            }
             if (phase == Phase.DOWNLOADING || phase == Phase.IDLE) {
                 cleanupPendingInstall();
             }
             frame.dispose();
             System.exit(0);
         }
+    }
+
+    private void cancelActiveDownload() {
+        FileInstaller installer = activeInstaller;
+        if (installer != null) installer.cancel();
+        SwingWorker<Void, Void> worker = installWorker;
+        if (worker != null) worker.cancel(true);
     }
 
     private void cleanupPendingInstall() {
@@ -525,7 +500,7 @@ public class InstallerMain {
         cards.add(progressPanel, CARD_PROGRESS);
         cardLayout.show(cards, CARD_PROGRESS);
 
-        new SwingWorker<Void, Void>() {
+        SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             String error;
 
             @Override
@@ -542,6 +517,7 @@ public class InstallerMain {
 
                     FileInstaller installer = new FileInstaller(
                             gameDir, manifest, serverAddress, maxConcurrentTasks, chunkBytes);
+                    activeInstaller = installer;
 
                     long totalBytes = installDiff.stream()
                             .filter(d -> d.type != DiffEntry.Type.STALE)
@@ -637,119 +613,8 @@ public class InstallerMain {
                     progressPanel.complete(I18n.get(lang, "im_status_done_success"));
                 }
             }
-        }.execute();
-    }
-
-    private void runAutoUpdate(String address) {
-        String[] mismatch = new String[1];
-        new SwingWorker<Void, Void>() {
-            String error;
-
-            @Override
-            protected Void doInBackground() {
-                try {
-                    System.out.println("[ClientSync] auto-update: connecting to " + address);
-                    if (!ManifestFetcher.ping(address)) {
-                        error = ManifestFetcher.getLastError() != null
-                            ? ManifestFetcher.getLastError()
-                            : I18n.get(addressPanel.currentLang(), "im_ping_failed");
-                        System.out.println("[ClientSync] auto-update: ping failed: " + error);
-                        return null;
-                    }
-                    mismatch[0] = checkMismatch();
-                    if (mismatch[0] != null) {
-                        System.out.println("[ClientSync] auto-update: mismatch detected, exiting with error code");
-                        System.exit(2);
-                        return null;
-                    }
-                    manifest = ManifestFetcher.fetch(address);
-
-                    java.util.List<String> scope = ManifestFetcher.fetchAutoScope(address);
-                    if (!dev.errnicraft.clientsync.sync.ScopeFilter.hasScope(scope)) {
-                        System.out.println("[ClientSync] auto-update: server has no auto-update scope, nothing to do");
-                        diff = java.util.List.of();
-                        return null;
-                    }
-                    dev.errnicraft.clientsync.model.SyncManifest scoped = dev.errnicraft.clientsync.sync.ScopeFilter.filter(manifest, scope);
-                    LocalIndex index = new LocalIndex(gameDir);
-                    index.loadForScoped(scoped);
-                    localIndex = index;
-                    diff = mergeDiffs(DiffCalculator.calculate(scoped, index),
-                            DiffCalculator.calculateRemoved(scoped, index));
-                    System.out.println("[ClientSync] auto-update done, scoped diff size=" + diff.size());
-                } catch (Throwable e) {
-                    error = I18n.get(addressPanel.currentLang(), "im_connect_failed").replace("{error}", String.valueOf(e.getMessage()));
-                    System.out.println("[ClientSync] auto-update exception: " + e);
-                    e.printStackTrace();
-                }
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                if (error != null) {
-                    System.out.println("[ClientSync] auto-update: failed, exiting with error code");
-                    System.exit(1);
-                    return;
-                }
-                serverAddress = address;
-                prefs.put("server_address", address);
-
-                if (diff.isEmpty()) {
-                    System.out.println("[ClientSync] auto-update: nothing to update, exiting quietly");
-                    frame.dispose();
-                    System.exit(0);
-                    return;
-                }
-
-                logPackVersionComparison();
-                System.out.println("[ClientSync] auto-update: installing " + diff.size() + " changes");
-                frame.setVisible(true);
-                stopGameIfRunningAndInstall();
-            }
-        }.execute();
-    }
-
-    private void stopGameIfRunningAndInstall() {
-        if (gamePid <= 0) {
-            performInstall(diff);
-            return;
-        }
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() {
-                try {
-                    ProcessHandle game = ProcessHandle.of(gamePid).orElse(null);
-                    if (game == null || !game.isAlive()) {
-                        System.out.println("[ClientSync] auto-update: game process already gone");
-                        return null;
-                    }
-                    System.out.println("[ClientSync] auto-update: stopping game pid=" + gamePid);
-                    game.destroy();
-                    long deadline = System.currentTimeMillis() + 30_000;
-                    while (game.isAlive() && System.currentTimeMillis() < deadline) {
-                        java.util.concurrent.TimeUnit.MILLISECONDS.sleep(100);
-                    }
-                    if (game.isAlive()) {
-                        System.out.println("[ClientSync] auto-update: game did not exit, forcing");
-                        game.destroyForcibly();
-                        deadline = System.currentTimeMillis() + 5_000;
-                        while (game.isAlive() && System.currentTimeMillis() < deadline) {
-                            java.util.concurrent.TimeUnit.MILLISECONDS.sleep(100);
-                        }
-                    }
-                    System.out.println("[ClientSync] auto-update: game stopped");
-                } catch (Throwable t) {
-                    System.out.println("[ClientSync] auto-update: error stopping game: " + t);
-                    t.printStackTrace();
-                }
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                performInstall(diff);
-            }
-        }.execute();
+        };
+        installWorker = worker;
+        worker.execute();
     }
 }

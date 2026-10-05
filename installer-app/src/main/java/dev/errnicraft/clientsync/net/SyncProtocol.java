@@ -12,7 +12,6 @@ public final class SyncProtocol {
     public static final byte OP_GET_MANIFEST  = 3;
     public static final byte OP_GET_BATCH     = 4;
     public static final byte OP_GET_CHUNK     = 5;
-    public static final byte OP_GET_AUTO_SCOPE = 6;
 
     public static final byte STATUS_OK        = 0;
     public static final byte STATUS_NOT_FOUND = 1;

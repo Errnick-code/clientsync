@@ -108,7 +108,6 @@ public class SyncTcpServer {
                     case SyncProtocol.OP_GET_MANIFEST -> handleGetManifest(in, out);
                     case SyncProtocol.OP_GET_BATCH -> handleGetBatch(in, out);
                     case SyncProtocol.OP_GET_CHUNK -> handleGetChunk(in, out);
-                    case SyncProtocol.OP_GET_AUTO_SCOPE -> handleGetAutoScope(out);
                     default -> {
                         writeStatus(out, SyncProtocol.STATUS_ERROR);
                         return;
@@ -133,29 +132,6 @@ public class SyncTcpServer {
         String clientIp = socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "unknown";
         LOGGER.info("[ClientSync] Ping from {} (mc {}, loader {} {})",
                 clientIp, config.mc_version, config.loader, config.loader_version);
-    }
-
-    private void handleGetAutoScope(DataOutputStream out) throws IOException {
-        java.util.List<String> scope = new java.util.ArrayList<>();
-        if (config.auto_update != null) {
-            for (String raw : config.auto_update) {
-                String entry = normalizeScopeEntry(raw);
-                if (!entry.isEmpty() && !scope.contains(entry)) {
-                    scope.add(entry);
-                }
-            }
-        }
-        writeStatus(out, SyncProtocol.STATUS_OK);
-        out.writeInt(scope.size());
-        for (String entry : scope) writeString(out, entry);
-    }
-
-    private static String normalizeScopeEntry(String raw) {
-        if (raw == null) return "";
-        String entry = raw.trim().replace('\\', '/');
-        while (entry.startsWith("/")) entry = entry.substring(1);
-        while (entry.endsWith("/")) entry = entry.substring(0, entry.length() - 1);
-        return entry;
     }
 
     private void handleGetIndex(DataOutputStream out) throws IOException {

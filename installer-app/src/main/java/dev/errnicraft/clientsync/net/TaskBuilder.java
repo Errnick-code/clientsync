@@ -19,10 +19,12 @@ public final class TaskBuilder {
 
         for (RemoteFileRef ref : files) {
             if (ref.size >= chunkBytes) {
-                for (long offset = 0; offset < ref.size; offset += chunkBytes) {
-                    long length = Math.min(chunkBytes, ref.size - offset);
-                    tasks.add(DownloadTask.fileChunk(ref, offset, length));
+                if (!smallBuffer.isEmpty()) {
+                    tasks.add(DownloadTask.smallBatch(new ArrayList<>(smallBuffer)));
+                    smallBuffer.clear();
+                    smallBufferSize = 0;
                 }
+                tasks.add(DownloadTask.fileChunk(ref, 0, ref.size));
                 continue;
             }
 

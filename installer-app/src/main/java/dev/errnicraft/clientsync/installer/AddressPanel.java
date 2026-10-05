@@ -2,6 +2,7 @@ package dev.errnicraft.clientsync.installer;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicComboBoxEditor;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -12,7 +13,6 @@ import java.util.function.Consumer;
 public class AddressPanel extends JPanel implements Theme.ThemeAware {
 
     private final JComboBox<String> addressBox = new JComboBox<>();
-    private final JTextField addressField;
     private final JLabel statusLabel = new JLabel(" ");
     private final Ui.AccentButton connectButton = new Ui.AccentButton("");
     private final JComboBox<I18n.Lang> languageBox = new JComboBox<>(I18n.SUPPORTED);
@@ -21,8 +21,6 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
     private final JLabel hintLabel = new JLabel();
     private final JLabel languageLabel = new JLabel();
     private final JLabel themeLabel = new JLabel();
-    private final JCheckBox autoUpdateCheck = new JCheckBox();
-    private final Consumer<Boolean> onAutoUpdateChange;
 
     private final List<String> history;
     private final Consumer<List<String>> onHistoryChanged;
@@ -40,23 +38,24 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
         }
     }
 
+    private static final class AddressEditor extends BasicComboBoxEditor {
+        @Override
+        public void setItem(Object item) {
+            if (item == null) {
+                return;
+            }
+            super.setItem(item);
+        }
+    }
+
     public AddressPanel(String initialAddress, String initialLang, Theme.Mode initialTheme, List<String> initialHistory,
                          Consumer<String> onConnect, Consumer<String> onLangChange,
                          Consumer<Theme.Mode> onThemeChange,
-                         Consumer<List<String>> onHistoryChanged, boolean initialAutoUpdate,
-                         Consumer<Boolean> onAutoUpdateChange) {
+                         Consumer<List<String>> onHistoryChanged) {
         currentLang = initialLang != null ? initialLang : I18n.detectSystemLang();
         this.history = new ArrayList<>(initialHistory != null ? initialHistory : List.of());
         this.onHistoryChanged = onHistoryChanged;
         this.onThemeChange = onThemeChange;
-        this.onAutoUpdateChange = onAutoUpdateChange;
-        this.autoUpdateCheck.setSelected(initialAutoUpdate);
-        this.autoUpdateCheck.addActionListener(e -> {
-            if (onAutoUpdateChange != null) {
-                onAutoUpdateChange.accept(autoUpdateCheck.isSelected());
-            }
-        });
-        this.autoUpdateCheck.setOpaque(false);
 
         setLayout(new BorderLayout());
 
@@ -75,13 +74,13 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
 
         addressBox.setEditable(true);
         addressBox.setRenderer(new HistoryItemRenderer());
-        addressField = (JTextField) addressBox.getEditor().getEditorComponent();
-        addressField.setText(initialAddress == null ? "" : initialAddress);
+        addressBox.setEditor(new AddressEditor());
+        addressField().setText(initialAddress == null ? "" : initialAddress);
+        addressField().addActionListener(e -> tryConnect(onConnect));
         refreshHistoryModel();
         installPopupClickHandler();
 
         connectButton.addActionListener(e -> tryConnect(onConnect));
-        addressField.addActionListener(e -> tryConnect(onConnect));
 
         JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setOpaque(false);
@@ -145,13 +144,6 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
         card.add(row);
         card.add(Box.createVerticalStrut(8));
         card.add(statusLabel);
-
-        autoUpdateCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
-        autoUpdateCheck.setForeground(Theme.textPrimary());
-        autoUpdateCheck.setFont(autoUpdateCheck.getFont().deriveFont(12f));
-        card.add(Box.createVerticalStrut(10));
-        card.add(autoUpdateCheck);
-
         card.add(Box.createVerticalGlue());
 
         add(card, BorderLayout.CENTER);
@@ -171,7 +163,6 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
     public void retheme() {
         hintLabel.setForeground(Theme.textSecondary());
         statusLabel.setForeground(Theme.danger());
-        autoUpdateCheck.setForeground(Theme.textPrimary());
         connectButton.applyAccent();
         addressBox.getEditor().getEditorComponent()
                 .setForeground(Theme.textPrimary());
@@ -194,18 +185,21 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
         connectButton.setText(I18n.get(currentLang, "connect"));
         languageLabel.setText(I18n.get(currentLang, "language") + ":");
         themeLabel.setText(I18n.get(currentLang, "theme") + ":");
-        autoUpdateCheck.setText(I18n.get(currentLang, "auto_update"));
         themeBox.repaint();
     }
 
+    private JTextField addressField() {
+        return (JTextField) addressBox.getEditor().getEditorComponent();
+    }
+
     private void refreshHistoryModel() {
-        String currentText = addressField.getText();
+        String currentText = addressField().getText();
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
         for (String entry : history) {
             model.addElement(entry);
         }
         addressBox.setModel(model);
-        addressField.setText(currentText);
+        addressField().setText(currentText);
         Object renderer = addressBox.getRenderer();
         if (renderer instanceof HistoryItemRenderer itemRenderer) {
             itemRenderer.setHighlightIndex(-1);
@@ -232,7 +226,7 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
                     removeFromHistory(value);
                     e.consume();
                 } else {
-                    addressField.setText(value);
+                    addressField().setText(value);
                     addressBox.hidePopup();
                 }
             }
@@ -281,17 +275,6 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
         addToHistoryInternal(address);
     }
 
-    public boolean isAutoUpdateSelected() {
-        return autoUpdateCheck.isSelected();
-    }
-
-    public void setAutoUpdateSelected(boolean selected) {
-        autoUpdateCheck.setSelected(selected);
-        if (onAutoUpdateChange != null) {
-            onAutoUpdateChange.accept(selected);
-        }
-    }
-
     private void removeFromHistory(String address) {
         history.remove(address);
         refreshHistoryModel();
@@ -301,7 +284,7 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
     }
 
     private void tryConnect(Consumer<String> onConnect) {
-        String address = addressField.getText().trim();
+        String address = addressField().getText().trim();
         if (address.isEmpty()) {
             statusLabel.setForeground(Theme.danger());
             statusLabel.setText(I18n.get(currentLang, "empty_address"));
@@ -326,7 +309,7 @@ public class AddressPanel extends JPanel implements Theme.ThemeAware {
     }
 
     public String currentAddress() {
-        return addressField.getText().trim();
+        return addressField().getText().trim();
     }
 
     public String currentLang() {
