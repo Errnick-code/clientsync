@@ -1,64 +1,19 @@
 # ClientSync
 
-ClientSync is a standalone Minecraft modpack synchronization system designed for servers that need reliable client management.
+ClientSync keeps your players' Minecraft clients in sync with your server — automatically.
 
-Unlike traditional in-game downloaders, ClientSync runs outside Minecraft as a dedicated installer. This allows it to safely update, replace, and remove files without fighting the game process.
+It is a sync system in two parts: a server mod that publishes what the client should look like, and a standalone installer that runs **outside** the game and brings the player's files to exactly that state. Because the installer runs separately, it can safely add, update and remove files without fighting a running Minecraft process.
 
-The server generates a file manifest, and the installer compares the player's local files against the server state. Only required changes are applied.
-
-ClientSync is not a one-time mod downloader — it keeps players synchronized with the current server setup.
+The server generates a manifest of the client pack. The installer compares it against the player's local files (SHA-256 hashes), shows what will change, and applies only the changes that are actually needed.
 
 ## Features
 
-### Modpack installation
-
-Install a complete client setup directly from your server:
-
-- Mods
-- Config files
-- Resource packs
-- Shader packs
-- Additional client files
-
-The installer connects to the server, checks the required files, and downloads everything needed for the modpack.
-
-### Updating existing installations
-
-When the server pack changes, players simply run the installer again.
-
-ClientSync detects:
-
-- New files
-- Changed files
-- Removed files
-
-Only required changes are applied.
-
-No manual modpack archives.  
-No searching through Discord messages.  
-No manually deleting old files.
-
-### File verification
-
-All files are verified using SHA-256 hashes to ensure the installed client matches the server configuration.
-
-This allows ClientSync to detect:
-
-- Modified files
-- Corrupted downloads
-- Outdated versions
-
-### Mod information detection
-
-For Fabric mods, ClientSync reads `fabric.mod.json` and stores:
-
-- Mod ID
-- Mod version
-- File name
-- File size
-- File hash
-
-This allows the installer to properly track installed mods and detect removed or replaced versions.
+- **Full client sync** — mods, configs, resource packs, shader packs and other client files.
+- **Smart updates** — detects new, changed and removed files. Only the difference is downloaded and applied.
+- **File verification** — SHA-256 hashing detects modified, corrupted or outdated files.
+- **Mod detection** — Fabric mods are identified from `fabric.mod.json` (mod id, version, file name, size, hash), so replaced or removed mods are tracked properly.
+- **Always up to date** — when you change the pack on the server, players just run the installer again. No archives in Discord, no manual cleanup.
+- **Light and dark themes**, multiple installer languages, address history.
 
 ## Installer workflow
 
@@ -68,21 +23,21 @@ This allows the installer to properly track installed mods and detect removed or
 4. Start synchronization
 5. Launch Minecraft
 
-![Server connection screen](https://cdn.modrinth.com/data/cached_images/40c301ff778a9f53542163c519e07a27ea97ab2a.jpeg)
+![Server connection screen](images/installer-connect.png)
 
 The installer shows the server connection interface where players enter the address of the server they want to synchronize with.
 
 ## File management
 
-The installer displays the complete file structure that will be synchronized.
+The installer displays the complete file structure that will be synchronized, with every pending change marked:
 
-Players can see:
+- Files to install (`[new]`)
+- Files to update (`[update]`)
+- Files to remove (`[stale]`)
 
-- Files to install
-- Files to update
-- Files to remove
+![Sync screen with file tree and changes](images/installer-sync.png)
 
-![File tree view](https://cdn.modrinth.com/data/cached_images/3f158b2a1a755d35422942d0aa4f797f729fb3a8.jpeg)
+Players can uncheck individual files before installing. The summary line shows how many files are new, updated or removed, plus the required disk space.
 
 <details>
 <summary>Server setup</summary>
