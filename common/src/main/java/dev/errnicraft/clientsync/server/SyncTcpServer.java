@@ -12,16 +12,28 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 public class SyncTcpServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ClientSync/TCP");
 
+    private static final int MAX_CONNECTIONS = Integer.getInteger("clientsync.server.maxConnections", 2048);
+    private static final int MAX_CONNECTIONS_PER_IP = Integer.getInteger("clientsync.server.maxConnectionsPerIp", 384);
+    private static final long SLOT_WAIT_MS = 500;
+    private static final long PING_LOG_INTERVAL_MS = 5000;
+
     private final int port;
     private final Path serverDir;
     private final ServerConfig config;
+
+    private final Semaphore connectionSlots = new Semaphore(MAX_CONNECTIONS, true);
+    private final ConcurrentHashMap<String, Integer> connectionsPerIp = new ConcurrentHashMap<>();
+    private volatile long lastPingLogMs;
 
     private ServerSocket serverSocket;
     private ExecutorService acceptExecutor;
@@ -61,15 +73,80 @@ public class SyncTcpServer {
 
     private void acceptLoop() {
         while (running) {
+            Socket socket = null;
+            String ip = null;
             try {
-                Socket socket = serverSocket.accept();
-                workerExecutor.submit(() -> handleClient(socket));
+                socket = serverSocket.accept();
+                ip = clientIp(socket);
+                if (!tryAcquireSlot(ip)) {
+                    closeQuietly(socket);
+                    continue;
+                }
+                final Socket client = socket;
+                final String slotIp = ip;
+                workerExecutor.submit(() -> {
+                    try {
+                        handleClient(client);
+                    } finally {
+                        releaseSlot(slotIp);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                if (ip != null) releaseSlot(ip);
+                closeQuietly(socket);
             } catch (IOException e) {
                 if (running) {
                     LOGGER.error("[ClientSync] Accept failed", e);
                 }
             }
         }
+    }
+
+    private boolean tryAcquireSlot(String ip) {
+        boolean[] ipOk = {false};
+        connectionsPerIp.compute(ip, (k, v) -> {
+            int current = v == null ? 0 : v;
+            if (current >= MAX_CONNECTIONS_PER_IP) {
+                ipOk[0] = false;
+                return current;
+            }
+            ipOk[0] = true;
+            return current + 1;
+        });
+        if (!ipOk[0]) {
+            LOGGER.debug("[ClientSync] Per-IP connection limit hit for {}", ip);
+            return false;
+        }
+        try {
+            if (connectionSlots.tryAcquire(SLOT_WAIT_MS, TimeUnit.MILLISECONDS)) {
+                return true;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        releaseIpSlot(ip);
+        LOGGER.debug("[ClientSync] Global connection limit hit ({} slots)", MAX_CONNECTIONS);
+        return false;
+    }
+
+    private void releaseSlot(String ip) {
+        connectionSlots.release();
+        releaseIpSlot(ip);
+    }
+
+    private void releaseIpSlot(String ip) {
+        connectionsPerIp.computeIfPresent(ip, (k, v) -> v > 1 ? v - 1 : null);
+    }
+
+    private static String clientIp(Socket socket) {
+        return socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "unknown";
+    }
+
+    private static void closeQuietly(Socket socket) {
+        if (socket == null) return;
+        try {
+            socket.close();
+        } catch (IOException ignored) {}
     }
 
     public void stop() {
@@ -116,7 +193,9 @@ public class SyncTcpServer {
                 out.flush();
             }
         } catch (IOException e) {
-            LOGGER.error("[ClientSync] Client handling error", e);
+            if (running) {
+                LOGGER.debug("[ClientSync] Client connection ended: {}", e.toString());
+            }
         }
     }
 
@@ -129,12 +208,17 @@ public class SyncTcpServer {
         writeString(out, config.loader);
         writeString(out, config.loader_version);
         writeString(out, config.pack_version == null ? "" : config.pack_version);
-        String clientIp = socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "unknown";
-        LOGGER.info("[ClientSync] Ping from {} (mc {}, loader {} {})",
-                clientIp, config.mc_version, config.loader, config.loader_version);
+        String clientIp = clientIp(socket);
+        long now = System.currentTimeMillis();
+        if (now - lastPingLogMs >= PING_LOG_INTERVAL_MS) {
+            lastPingLogMs = now;
+            LOGGER.info("[ClientSync] Ping from {} (mc {}, loader {} {})",
+                    clientIp, config.mc_version, config.loader, config.loader_version);
+        }
     }
 
     private void handleGetIndex(DataOutputStream out) throws IOException {
+        ManifestBuilder.ensureFresh(serverDir);
         Path manifestsDir = serverDir.resolve("clientsync/manifests");
         if (!Files.exists(manifestsDir)) {
             writeStatus(out, SyncProtocol.STATUS_OK);
@@ -144,7 +228,7 @@ public class SyncTcpServer {
         java.util.List<String> names = new java.util.ArrayList<>();
         try (var stream = Files.list(manifestsDir)) {
             for (Path p : stream.toList()) {
-                if (p.getFileName().toString().endsWith(".json")) {
+                if (p.getFileName().toString().endsWith(".msgpack")) {
                     names.add(p.getFileName().toString());
                 }
             }
@@ -162,11 +246,12 @@ public class SyncTcpServer {
             writeStatus(out, SyncProtocol.STATUS_NOT_FOUND);
             return;
         }
-        byte[] bytes = Files.readAllBytes(file);
-        if (bytes.length > SyncProtocol.MAX_MANIFEST_BYTES) {
+        long size = Files.size(file);
+        if (size > SyncProtocol.MAX_MANIFEST_BYTES) {
             writeStatus(out, SyncProtocol.STATUS_ERROR);
             return;
         }
+        byte[] bytes = Files.readAllBytes(file);
         writeStatus(out, SyncProtocol.STATUS_OK);
         out.writeInt(bytes.length);
         out.write(bytes);
@@ -198,11 +283,20 @@ public class SyncTcpServer {
                 out.writeLong(0);
                 continue;
             }
-            byte[] bytes = Files.readAllBytes(file);
             out.writeByte(SyncProtocol.STATUS_OK);
             writeString(out, rel);
-            out.writeLong(bytes.length);
-            out.write(bytes);
+            out.writeLong(size);
+            try (var raf = new java.io.RandomAccessFile(file.toFile(), "r")) {
+                byte[] buf = new byte[64 * 1024];
+                long remaining = size;
+                while (remaining > 0) {
+                    int toRead = (int) Math.min(buf.length, remaining);
+                    int read = raf.read(buf, 0, toRead);
+                    if (read < 0) break;
+                    out.write(buf, 0, read);
+                    remaining -= read;
+                }
+            }
         }
     }
 

@@ -9,17 +9,12 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Тема оформления на базе FlatLaf: режимы SYSTEM/LIGHT/DARK.
- * Установка LAF и перекраска всех компонентов на лету.
- */
+
 public final class Theme {
 
     public enum Mode { SYSTEM, LIGHT, DARK }
 
-    /**
-     * Панель, которая должна заново применить свои явные цвета при смене темы.
-     */
+
     public interface ThemeAware {
         void retheme();
     }
@@ -49,12 +44,6 @@ public final class Theme {
         return detectSystemDark() ? Mode.DARK : Mode.LIGHT;
     }
 
-    // ---------- Установка Look & Feel ----------
-
-    /**
-     * Устанавливает FlatLaf Light/Dark как активный LAF (меняем живой LAF,
-     * чтобы все новые компоненты получали правильные цвета).
-     */
     public static void apply() {
         try {
             if (isDark()) {
@@ -67,10 +56,7 @@ public final class Theme {
         }
     }
 
-    /**
-     * Перекрашивает все компоненты дерева под текущую тему.
-     * FlatLaf.updateUI() обновляет и существующие компоненты.
-     */
+
     public static void retheme(java.awt.Component root) {
         if (root == null) return;
         SwingUtilities.updateComponentTreeUI(root);
@@ -93,7 +79,6 @@ public final class Theme {
         }
     }
 
-    // ---------- Цвета для кастомных виджетов ----------
 
     public static Color accent() {
         return isDark() ? new Color(76, 154, 255) : UIManager.getColor("Component.accentColor");
@@ -167,16 +152,14 @@ public final class Theme {
         return selected ? selectionBg() : fieldBg();
     }
 
-    // ---------- Попапы комбобоксов ----------
+
 
     @SuppressWarnings("unchecked")
     private static javax.swing.ListCellRenderer<Object> castRenderer(JComboBox<?> box) {
         return (javax.swing.ListCellRenderer<Object>) box.getRenderer();
     }
 
-    /**
-     * Широкий попап: ширина по самому длинному элементу, минимум — ширина бокса.
-     */
+
     public static void setupWidePopup(JComboBox<?> box) {
         box.putClientProperty("JComboBox.isWide", true);
         box.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
@@ -221,7 +204,6 @@ public final class Theme {
         });
     }
 
-    // ---------- Определение системной темы ----------
 
     public static boolean detectSystemDark() {
         if (System.getProperty("os.name", "").toLowerCase().contains("win")) {

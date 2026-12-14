@@ -321,7 +321,6 @@ public class I18n {
         put("ar", "loader_mismatch_title", "محمل تعديلات غير متوافق");
         put("ar", "loader_mismatch_message", "يتطلب الخادم محمل {server_loader} بالإصدار {server_loader_version}. \n لدي {client_loader} ({client_loader_version}) مثبتًا. \n لا يمكن التثبيت.");
 
-        // sp_change_new
         put("ru", "sp_change_new", "новый");
         put("en", "sp_change_new", "new");
         put("de", "sp_change_new", "neu");
@@ -344,7 +343,6 @@ public class I18n {
         put("id", "sp_change_new", "baru");
         put("ar", "sp_change_new", "جديد");
 
-        // sp_change_update
         put("ru", "sp_change_update", "обновится");
         put("en", "sp_change_update", "update");
         put("de", "sp_change_update", "aktualisieren");
@@ -367,7 +365,6 @@ public class I18n {
         put("id", "sp_change_update", "perbarui");
         put("ar", "sp_change_update", "تحديث");
 
-        // sp_change_stale
         put("ru", "sp_change_stale", "удалится");
         put("en", "sp_change_stale", "remove");
         put("de", "sp_change_stale", "entfernen");
@@ -390,7 +387,6 @@ public class I18n {
         put("id", "sp_change_stale", "hapus");
         put("ar", "sp_change_stale", "إزالة");
 
-        // sp_root_server
         put("ru", "sp_root_server", "Сервер");
         put("en", "sp_root_server", "Server");
         put("de", "sp_root_server", "Server");
@@ -413,7 +409,6 @@ public class I18n {
         put("id", "sp_root_server", "Server");
         put("ar", "sp_root_server", "الخادم");
 
-        // sp_install
         put("ru", "sp_install", "Установить");
         put("en", "sp_install", "Install");
         put("de", "sp_install", "Installieren");
@@ -436,7 +431,6 @@ public class I18n {
         put("id", "sp_install", "Instal");
         put("ar", "sp_install", "تثبيت");
 
-        // sp_exclude_forever_suffix
         put("ru", "sp_exclude_forever_suffix", "  [не скачивать]");
         put("en", "sp_exclude_forever_suffix", "  [do not download]");
         put("de", "sp_exclude_forever_suffix", "  [nicht herunterladen]");
@@ -459,7 +453,6 @@ public class I18n {
         put("id", "sp_exclude_forever_suffix", "  [jangan unduh]");
         put("ar", "sp_exclude_forever_suffix", "  [عدم التنزيل]");
 
-        // sp_clean_install_item
         put("ru", "sp_clean_install_item", "Чистая установка (удалить всё, чего нет на сервере)");
         put("en", "sp_clean_install_item", "Clean install (delete everything not on the server)");
         put("de", "sp_clean_install_item", "Saubere Installation (alles löschen, was nicht auf dem Server ist)");
@@ -482,7 +475,6 @@ public class I18n {
         put("id", "sp_clean_install_item", "Instalasi bersih (hapus semua yang tidak ada di server)");
         put("ar", "sp_clean_install_item", "تثبيت نظيف (حذف كل ما ليس موجودًا على الخادم)");
 
-        // sp_clean_install_confirm_title
         put("ru", "sp_clean_install_confirm_title", "Чистая установка");
         put("en", "sp_clean_install_confirm_title", "Clean install");
         put("de", "sp_clean_install_confirm_title", "Saubere Installation");
@@ -505,7 +497,6 @@ public class I18n {
         put("id", "sp_clean_install_confirm_title", "Instalasi bersih");
         put("ar", "sp_clean_install_confirm_title", "تثبيت نظيف");
 
-        // sp_clean_install_confirm_message
         put("ru", "sp_clean_install_confirm_message", "Режим чистой установки: все локальные файлы в папках mods и синхронизируемых директориях,\nкоторых нет на сервере, будут удалены. Файлы вне этих папок (в корне игровой директории) не затрагиваются.\n\nНачать чистую установку сейчас?");
         put("en", "sp_clean_install_confirm_message", "Clean install mode: all local files in the mods folder and synced directories\nthat are not on the server will be deleted. Files outside these folders (in the game directory root) are not affected.\n\nStart clean install now?");
         put("de", "sp_clean_install_confirm_message", "Modus für saubere Installation: Alle lokalen Dateien im mods-Ordner und den synchronisierten Verzeichnissen,\ndie nicht auf dem Server sind, werden gelöscht. Dateien außerhalb dieser Ordner (im Stammverzeichnis des Spiels) sind nicht betroffen.\n\nJetzt saubere Installation starten?");
@@ -528,7 +519,6 @@ public class I18n {
         put("id", "sp_clean_install_confirm_message", "Mode instalasi bersih: semua file lokal di folder mods dan direktori yang disinkronkan\nyang tidak ada di server akan dihapus. File di luar folder ini (di root direktori game) tidak terpengaruh.\n\nMulai instalasi bersih sekarang?");
         put("ar", "sp_clean_install_confirm_message", "وضع التثبيت النظيف: سيتم حذف جميع الملفات المحلية في مجلد mods والأدلة المتزامنة\nغير الموجودة على الخادم. الملفات خارج هذه المجلدات (في جذر دليل اللعبة) لن تتأثر.\n\nهل تريد بدء التثبيت النظيف الآن؟");
 
-        // sp_required_free_unknown
         put("ru", "sp_required_free_unknown", "Требуется: {required}, свободно: неизвестно");
         put("en", "sp_required_free_unknown", "Required: {required}, free: unknown");
         put("de", "sp_required_free_unknown", "Benötigt: {required}, frei: unbekannt");
@@ -551,7 +541,6 @@ public class I18n {
         put("id", "sp_required_free_unknown", "Diperlukan: {required}, tersedia: tidak diketahui");
         put("ar", "sp_required_free_unknown", "مطلوب: {required}، المساحة الحرة: غير معروفة");
 
-        // sp_required_free
         put("ru", "sp_required_free", "Требуется: {required}, свободно: {free}");
         put("en", "sp_required_free", "Required: {required}, free: {free}");
         put("de", "sp_required_free", "Benötigt: {required}, frei: {free}");
@@ -574,7 +563,6 @@ public class I18n {
         put("id", "sp_required_free", "Diperlukan: {required}, tersedia: {free}");
         put("ar", "sp_required_free", "مطلوب: {required}، المساحة الحرة: {free}");
 
-        // sp_low_disk_space
         put("ru", "sp_low_disk_space", "Недостаточно свободного места на диске");
         put("en", "sp_low_disk_space", "Not enough free disk space");
         put("de", "sp_low_disk_space", "Nicht genügend freier Speicherplatz");
@@ -597,7 +585,6 @@ public class I18n {
         put("id", "sp_low_disk_space", "Ruang disk kosong tidak cukup");
         put("ar", "sp_low_disk_space", "لا توجد مساحة كافية على القرص");
 
-        // sp_all_up_to_date
         put("ru", "sp_all_up_to_date", "Всё актуально, изменений нет.");
         put("en", "sp_all_up_to_date", "Everything is up to date, no changes.");
         put("de", "sp_all_up_to_date", "Alles ist aktuell, keine Änderungen.");
@@ -620,7 +607,6 @@ public class I18n {
         put("id", "sp_all_up_to_date", "Semua sudah terbaru, tidak ada perubahan.");
         put("ar", "sp_all_up_to_date", "كل شيء محدّث، لا توجد تغييرات.");
 
-        // sp_summary
         put("ru", "sp_summary", "Новых: {missing}, обновится: {update}, удалится: {stale}");
         put("en", "sp_summary", "New: {missing}, update: {update}, remove: {stale}");
         put("de", "sp_summary", "Neu: {missing}, Update: {update}, Entfernen: {stale}");
@@ -643,7 +629,6 @@ public class I18n {
         put("id", "sp_summary", "Baru: {missing}, perbarui: {update}, hapus: {stale}");
         put("ar", "sp_summary", "جديد: {missing}، تحديث: {update}، إزالة: {stale}");
 
-        // sp_header_files
         put("ru", "sp_header_files", "  Файлы");
         put("en", "sp_header_files", "  Files");
         put("de", "sp_header_files", "  Dateien");
@@ -666,7 +651,6 @@ public class I18n {
         put("id", "sp_header_files", "  File");
         put("ar", "sp_header_files", "  الملفات");
 
-        // sp_header_changes
         put("ru", "sp_header_changes", "  Изменения");
         put("en", "sp_header_changes", "  Changes");
         put("de", "sp_header_changes", "  Änderungen");
@@ -689,7 +673,6 @@ public class I18n {
         put("id", "sp_header_changes", "  Perubahan");
         put("ar", "sp_header_changes", "  التغييرات");
 
-        // pp_preparing
         put("ru", "pp_preparing", "Подготовка...");
         put("en", "pp_preparing", "Preparing...");
         put("de", "pp_preparing", "Vorbereitung...");
@@ -712,7 +695,6 @@ public class I18n {
         put("id", "pp_preparing", "Mempersiapkan...");
         put("ar", "pp_preparing", "جارٍ التحضير...");
 
-        // pp_done
         put("ru", "pp_done", "Готово");
         put("en", "pp_done", "Done");
         put("de", "pp_done", "Fertig");
@@ -735,7 +717,6 @@ public class I18n {
         put("id", "pp_done", "Selesai");
         put("ar", "pp_done", "تم");
 
-        // pp_speed_b
         put("ru", "pp_speed_b", "Б/с");
         put("en", "pp_speed_b", "B/s");
         put("de", "pp_speed_b", "B/s");
@@ -758,7 +739,6 @@ public class I18n {
         put("id", "pp_speed_b", "B/dtk");
         put("ar", "pp_speed_b", "بايت/ث");
 
-        // pp_speed_kb
         put("ru", "pp_speed_kb", "КБ/с");
         put("en", "pp_speed_kb", "KB/s");
         put("de", "pp_speed_kb", "KB/s");
@@ -781,7 +761,6 @@ public class I18n {
         put("id", "pp_speed_kb", "KB/dtk");
         put("ar", "pp_speed_kb", "ك.ب/ث");
 
-        // pp_speed_mb
         put("ru", "pp_speed_mb", "МБ/с");
         put("en", "pp_speed_mb", "MB/s");
         put("de", "pp_speed_mb", "MB/s");
@@ -804,7 +783,6 @@ public class I18n {
         put("id", "pp_speed_mb", "MB/dtk");
         put("ar", "pp_speed_mb", "م.ب/ث");
 
-        // pp_speed_gb
         put("ru", "pp_speed_gb", "ГБ/с");
         put("en", "pp_speed_gb", "GB/s");
         put("de", "pp_speed_gb", "GB/s");
@@ -827,7 +805,6 @@ public class I18n {
         put("id", "pp_speed_gb", "GB/dtk");
         put("ar", "pp_speed_gb", "ج.ب/ث");
 
-        // pp_eta_prefix
         put("ru", "pp_eta_prefix", "ETA: ");
         put("en", "pp_eta_prefix", "ETA: ");
         put("de", "pp_eta_prefix", "ETA: ");
@@ -850,7 +827,6 @@ public class I18n {
         put("id", "pp_eta_prefix", "Sisa: ");
         put("ar", "pp_eta_prefix", "الوقت المتبقي: ");
 
-        // pp_eta_dash
         put("ru", "pp_eta_dash", "—");
         put("en", "pp_eta_dash", "—");
         put("de", "pp_eta_dash", "—");
@@ -873,7 +849,6 @@ public class I18n {
         put("id", "pp_eta_dash", "—");
         put("ar", "pp_eta_dash", "—");
 
-        // pp_eta_seconds
         put("ru", "pp_eta_seconds", "{s} с");
         put("en", "pp_eta_seconds", "{s} s");
         put("de", "pp_eta_seconds", "{s} s");
@@ -896,7 +871,6 @@ public class I18n {
         put("id", "pp_eta_seconds", "{s} dtk");
         put("ar", "pp_eta_seconds", "{s} ث");
 
-        // pp_eta_min_sec
         put("ru", "pp_eta_min_sec", "{m} мин {s} с");
         put("en", "pp_eta_min_sec", "{m} min {s} s");
         put("de", "pp_eta_min_sec", "{m} Min {s} s");
@@ -919,7 +893,6 @@ public class I18n {
         put("id", "pp_eta_min_sec", "{m} mnt {s} dtk");
         put("ar", "pp_eta_min_sec", "{m} د {s} ث");
 
-        // pp_eta_hour_min
         put("ru", "pp_eta_hour_min", "{h} ч {m} мин");
         put("en", "pp_eta_hour_min", "{h} h {m} min");
         put("de", "pp_eta_hour_min", "{h} Std {m} Min");
@@ -942,7 +915,6 @@ public class I18n {
         put("id", "pp_eta_hour_min", "{h} jam {m} mnt");
         put("ar", "pp_eta_hour_min", "{h} س {m} د");
 
-        // im_title
         put("ru", "im_title", "ClientSync — Установщик модпака ({loader})");
         put("en", "im_title", "ClientSync — Modpack Installer ({loader})");
         put("de", "im_title", "ClientSync — Modpack-Installer ({loader})");
@@ -965,7 +937,6 @@ public class I18n {
         put("id", "im_title", "ClientSync — Installer modpack ({loader})");
         put("ar", "im_title", "ClientSync — مثبّت حزمة التعديلات ({loader})");
 
-        // im_for_suffix
         put("ru", "im_for_suffix", " для ");
         put("en", "im_for_suffix", " for ");
         put("de", "im_for_suffix", " für ");
@@ -988,7 +959,6 @@ public class I18n {
         put("id", "im_for_suffix", " untuk ");
         put("ar", "im_for_suffix", " لـ ");
 
-        // im_close_installing_title
         put("ru", "im_close_installing_title", "Установка выполняется");
         put("en", "im_close_installing_title", "Installation in progress");
         put("de", "im_close_installing_title", "Installation läuft");
@@ -1011,7 +981,6 @@ public class I18n {
         put("id", "im_close_installing_title", "Instalasi sedang berlangsung");
         put("ar", "im_close_installing_title", "التثبيت قيد التنفيذ");
 
-        // im_close_installing_message
         put("ru", "im_close_installing_message", "Файлы уже устанавливаются в игровую директорию.\nПрерывание может оставить модпак в неполном состоянии.\nВсё равно закрыть установщик?");
         put("en", "im_close_installing_message", "Files are already being installed into the game directory.\nInterrupting may leave the modpack in an incomplete state.\nClose the installer anyway?");
         put("de", "im_close_installing_message", "Dateien werden bereits in das Spielverzeichnis installiert.\nEin Abbruch kann das Modpack in einem unvollständigen Zustand hinterlassen.\nInstallationsprogramm trotzdem schließen?");
@@ -1034,7 +1003,6 @@ public class I18n {
         put("id", "im_close_installing_message", "File sedang diinstal ke direktori game.\nMenginterupsi dapat membuat modpack dalam keadaan tidak lengkap.\nTetap tutup installer?");
         put("ar", "im_close_installing_message", "جارٍ تثبيت الملفات في دليل اللعبة بالفعل.\nقد يؤدي المقاطعة إلى ترك حزمة التعديلات في حالة غير مكتملة.\nهل تريد إغلاق المثبّت على أي حال؟");
 
-        // im_close_downloading_title
         put("ru", "im_close_downloading_title", "Закрыть установщик?");
         put("en", "im_close_downloading_title", "Close the installer?");
         put("de", "im_close_downloading_title", "Installationsprogramm schließen?");
@@ -1057,7 +1025,6 @@ public class I18n {
         put("id", "im_close_downloading_title", "Tutup installer?");
         put("ar", "im_close_downloading_title", "هل تريد إغلاق المثبّت؟");
 
-        // im_close_downloading_message
         put("ru", "im_close_downloading_message", "Скачивание ещё не завершено.\nЕсли закрыть сейчас, скачанные файлы будут удалены, изменения применены не будут.\nЗакрыть установщик?");
         put("en", "im_close_downloading_message", "Download is not yet complete.\nIf you close now, downloaded files will be deleted and changes will not be applied.\nClose the installer?");
         put("de", "im_close_downloading_message", "Der Download ist noch nicht abgeschlossen.\nWenn Sie jetzt schließen, werden heruntergeladene Dateien gelöscht und Änderungen nicht angewendet.\nInstallationsprogramm schließen?");
@@ -1080,7 +1047,6 @@ public class I18n {
         put("id", "im_close_downloading_message", "Unduhan belum selesai.\nJika Anda menutup sekarang, file yang diunduh akan dihapus dan perubahan tidak akan diterapkan.\nTutup installer?");
         put("ar", "im_close_downloading_message", "لم يكتمل التنزيل بعد.\nإذا أغلقت الآن، فسيتم حذف الملفات التي تم تنزيلها ولن يتم تطبيق التغييرات.\nهل تريد إغلاق المثبّت؟");
 
-        // im_close_confirm_title
         put("ru", "im_close_confirm_title", "Закрыть установщик?");
         put("en", "im_close_confirm_title", "Close the installer?");
         put("de", "im_close_confirm_title", "Installationsprogramm schließen?");
@@ -1103,7 +1069,6 @@ public class I18n {
         put("id", "im_close_confirm_title", "Tutup installer?");
         put("ar", "im_close_confirm_title", "هل تريد إغلاق المثبّت؟");
 
-        // im_close_confirm_message
         put("ru", "im_close_confirm_message", "Вы уверены, что хотите выйти из установщика?");
         put("en", "im_close_confirm_message", "Are you sure you want to exit the installer?");
         put("de", "im_close_confirm_message", "Sind Sie sicher, dass Sie das Installationsprogramm beenden möchten?");
@@ -1126,7 +1091,6 @@ public class I18n {
         put("id", "im_close_confirm_message", "Apakah Anda yakin ingin keluar dari installer?");
         put("ar", "im_close_confirm_message", "هل أنت متأكد من أنك تريد الخروج من المثبّت؟");
 
-        // im_ping_failed
         put("ru", "im_ping_failed", "Сервер не отвечает или это не ClientSync-сервер");
         put("en", "im_ping_failed", "Server is not responding or this is not a ClientSync server");
         put("de", "im_ping_failed", "Server antwortet nicht oder dies ist kein ClientSync-Server");
@@ -1149,7 +1113,6 @@ public class I18n {
         put("id", "im_ping_failed", "Server tidak merespons atau ini bukan server ClientSync");
         put("ar", "im_ping_failed", "الخادم لا يستجيب أو أن هذا ليس خادم ClientSync");
 
-        // im_connect_failed
         put("ru", "im_connect_failed", "Не удалось подключиться: {error}");
         put("en", "im_connect_failed", "Failed to connect: {error}");
         put("de", "im_connect_failed", "Verbindung fehlgeschlagen: {error}");
@@ -1172,7 +1135,6 @@ public class I18n {
         put("id", "im_connect_failed", "Gagal terhubung: {error}");
         put("ar", "im_connect_failed", "فشل الاتصال: {error}");
 
-        // im_nothing_to_install_title
         put("ru", "im_nothing_to_install_title", "Нечего устанавливать");
 
         put("en", "im_nothing_to_install_title", "Nothing to install");
@@ -1196,7 +1158,6 @@ public class I18n {
         put("id", "im_nothing_to_install_title", "Tidak ada yang perlu diinstal");
         put("ar", "im_nothing_to_install_title", "لا يوجد شيء للتثبيت");
 
-        // im_nothing_to_install_message
         put("ru", "im_nothing_to_install_message", "Все файлы сняты с установки. Отметьте хотя бы один файл или папку.");
         put("en", "im_nothing_to_install_message", "All files are excluded from installation. Select at least one file or folder.");
         put("de", "im_nothing_to_install_message", "Alle Dateien sind von der Installation ausgeschlossen. Wählen Sie mindestens eine Datei oder einen Ordner aus.");
@@ -1219,7 +1180,6 @@ public class I18n {
         put("id", "im_nothing_to_install_message", "Semua file dikecualikan dari instalasi. Pilih setidaknya satu file atau folder.");
         put("ar", "im_nothing_to_install_message", "تم استبعاد جميع الملفات من التثبيت. حدد ملفًا واحدًا على الأقل أو مجلدًا.");
 
-        // im_status_downloading
         put("ru", "im_status_downloading", "Скачивание файлов...");
         put("en", "im_status_downloading", "Downloading files...");
         put("de", "im_status_downloading", "Dateien werden heruntergeladen...");
@@ -1242,7 +1202,6 @@ public class I18n {
         put("id", "im_status_downloading", "Mengunduh file...");
         put("ar", "im_status_downloading", "جارٍ تنزيل الملفات...");
 
-        // im_status_applying
         put("ru", "im_status_applying", "Применение изменений...");
         put("en", "im_status_applying", "Applying changes...");
         put("de", "im_status_applying", "Änderungen werden angewendet...");
@@ -1265,7 +1224,6 @@ public class I18n {
         put("id", "im_status_applying", "Menerapkan perubahan...");
         put("ar", "im_status_applying", "جارٍ تطبيق التغييرات...");
 
-        // im_log_downloaded
         put("ru", "im_log_downloaded", "Скачано: {key}");
         put("en", "im_log_downloaded", "Downloaded: {key}");
         put("de", "im_log_downloaded", "Heruntergeladen: {key}");
@@ -1288,7 +1246,6 @@ public class I18n {
         put("id", "im_log_downloaded", "Diunduh: {key}");
         put("ar", "im_log_downloaded", "تم التنزيل: {key}");
 
-        // im_log_error
         put("ru", "im_log_error", "Ошибка ({key}): {message}");
         put("en", "im_log_error", "Error ({key}): {message}");
         put("de", "im_log_error", "Fehler ({key}): {message}");
@@ -1311,7 +1268,6 @@ public class I18n {
         put("id", "im_log_error", "Kesalahan ({key}): {message}");
         put("ar", "im_log_error", "خطأ ({key}): {message}");
 
-        // im_log_installed
         put("ru", "im_log_installed", "Установлено: {key}");
         put("en", "im_log_installed", "Installed: {key}");
         put("de", "im_log_installed", "Installiert: {key}");
@@ -1334,7 +1290,6 @@ public class I18n {
         put("id", "im_log_installed", "Terinstal: {key}");
         put("ar", "im_log_installed", "تم التثبيت: {key}");
 
-        // im_log_install_error
         put("ru", "im_log_install_error", "Ошибка установки ({key}): {message}");
         put("en", "im_log_install_error", "Install error ({key}): {message}");
         put("de", "im_log_install_error", "Installationsfehler ({key}): {message}");
@@ -1357,7 +1312,6 @@ public class I18n {
         put("id", "im_log_install_error", "Kesalahan instalasi ({key}): {message}");
         put("ar", "im_log_install_error", "خطأ في التثبيت ({key}): {message}");
 
-        // im_status_done_error
         put("ru", "im_status_done_error", "Установка завершилась с ошибкой: {error}");
         put("en", "im_status_done_error", "Installation failed with error: {error}");
         put("de", "im_status_done_error", "Installation mit Fehler beendet: {error}");
@@ -1380,7 +1334,6 @@ public class I18n {
         put("id", "im_status_done_error", "Instalasi selesai dengan kesalahan: {error}");
         put("ar", "im_status_done_error", "اكتمل التثبيت مع وجود خطأ: {error}");
 
-        // im_status_done_error_short
         put("ru", "im_status_done_error_short", "Завершено с ошибками");
         put("en", "im_status_done_error_short", "Finished with errors");
         put("de", "im_status_done_error_short", "Mit Fehlern abgeschlossen");
@@ -1403,7 +1356,6 @@ public class I18n {
         put("id", "im_status_done_error_short", "Selesai dengan kesalahan");
         put("ar", "im_status_done_error_short", "اكتمل مع وجود أخطاء");
 
-        // im_status_done_success
         put("ru", "im_status_done_success", "Установка завершена. Клиент готов к запуску");
         put("en", "im_status_done_success", "Installation complete. The client is ready to launch");
         put("de", "im_status_done_success", "Installation abgeschlossen. Der Client ist startbereit");

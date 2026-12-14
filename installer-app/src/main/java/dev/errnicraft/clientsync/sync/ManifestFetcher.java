@@ -1,9 +1,6 @@
 package dev.errnicraft.clientsync.sync;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import dev.errnicraft.clientsync.model.ManifestCodec;
 import dev.errnicraft.clientsync.model.ManifestFile;
 import dev.errnicraft.clientsync.model.ManifestMod;
 import dev.errnicraft.clientsync.model.ManifestRemoved;
@@ -12,7 +9,6 @@ import dev.errnicraft.clientsync.net.ServerAddress;
 import dev.errnicraft.clientsync.net.SyncTcpClient;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -21,8 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ManifestFetcher {
-
-    private static final Gson GSON = new Gson();
 
     private static String lastError;
 
@@ -101,54 +95,13 @@ public class ManifestFetcher {
         try {
             for (String name : manifestNames) {
                 byte[] bytes = fetcher.fetch(name);
-                JsonObject manifest = GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class);
-
-                if (manifest.has("removed") && !manifest.get("removed").isJsonNull()) {
-                    JsonArray removedArr = manifest.getAsJsonArray("removed");
-                    for (JsonElement el : removedArr) {
-                        JsonObject o = el.getAsJsonObject();
-                        removed.add(new ManifestRemoved(
-                            o.has("category") ? o.get("category").getAsString() : "",
-                            o.has("key") ? o.get("key").getAsString() : "",
-                            o.has("fileName") ? o.get("fileName").getAsString() : ""
-                        ));
-                    }
+                SyncManifest manifest = ManifestCodec.read(bytes);
+                if (!manifest.removed.isEmpty()) {
+                    removed.addAll(manifest.removed);
                     continue;
                 }
-
-                String folder = manifest.has("folder") && !manifest.get("folder").isJsonNull()
-                    ? manifest.get("folder").getAsString() : "";
-
-                if (manifest.has("mods") && !manifest.get("mods").isJsonNull()) {
-                    JsonArray modsArr = manifest.getAsJsonArray("mods");
-                    for (JsonElement el : modsArr) {
-                        JsonObject o = el.getAsJsonObject();
-                        mods.add(new ManifestMod(
-                            o.get("mod_id").getAsString(),
-                            o.get("version").getAsString(),
-                            o.get("hash").getAsString(),
-                            o.get("path").getAsString(),
-                            o.has("file_name") ? o.get("file_name").getAsString() : o.get("mod_id").getAsString() + ".jar",
-                            o.has("size") ? o.get("size").getAsLong() : 0L,
-                            folder
-                        ));
-                    }
-                }
-
-                if (manifest.has("files") && !manifest.get("files").isJsonNull()) {
-                    JsonArray filesArr = manifest.getAsJsonArray("files");
-                    for (JsonElement el : filesArr) {
-                        JsonObject o = el.getAsJsonObject();
-                        String path = o.get("path").getAsString();
-                        files.add(new ManifestFile(
-                            path,
-                            o.get("hash").getAsString(),
-                            path,
-                            o.has("size") ? o.get("size").getAsLong() : 0L,
-                            folder
-                        ));
-                    }
-                }
+                mods.addAll(manifest.mods);
+                files.addAll(manifest.files);
             }
         } catch (RuntimeException e) {
             if (e.getCause() instanceof IOException io) throw io;

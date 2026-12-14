@@ -1,9 +1,9 @@
 plugins {
-    // 26.2 не обфусцирован — используем net.fabricmc.fabric-loom (без -remap)
-    id 'net.fabricmc.fabric-loom' version "1.17-SNAPSHOT"
+
+    id 'net.fabricmc.fabric-loom' version "1.18-SNAPSHOT"
 }
 
-version = '1.1.0+26.2'
+version = '1.3.0+26.2'
 base { archivesName = 'clientsync' }
 
 loom {
@@ -18,9 +18,7 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:26.2"
-    // mappings не нужны для 26.2 (не обфусцирован)
 
-    // modImplementation → implementation для 26.2
     implementation "net.fabricmc:fabric-loader:0.19.3"
     implementation "net.fabricmc.fabric-api:fabric-api:0.152.1+26.2"
 }
@@ -71,8 +69,6 @@ processResources {
     filesMatching("fabric.mod.json") { expand "version": inputs.properties.version }
 }
 
-// ВАЖНО: Gradle JVM тоже должен быть Java 25!
-// В IntelliJ: Settings → Build → Build Tools → Gradle → Gradle JVM → Java 25
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25

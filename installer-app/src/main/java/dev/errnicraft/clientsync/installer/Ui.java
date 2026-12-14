@@ -17,10 +17,7 @@ public final class Ui {
 
     private Ui() {}
 
-    /**
-     * Акцентная кнопка на FlatLaf: фон залит тематической акцентной краской,
-     * hover/pressed состояния FlatLaf вычисляет сам из заданного background.
-     */
+
     public static final class AccentButton extends JButton {
         public AccentButton(String text) {
             super(text);
@@ -44,11 +41,7 @@ public final class Ui {
         }
     }
 
-    /**
-     * Единая скруглённая кнопка-сплит: акцентная заливка рисуется как одно целое,
-     * внутри лежат основная кнопка и кнопка-стрелка. Обе кнопки прозрачны,
-     * фон и hover/pressed состояния рисует сама обёртка.
-     */
+
     public static final class SplitAccentButton extends JPanel {
         private final JButton mainButton = new JButton();
         private final JButton menuButton = new JButton("▾");

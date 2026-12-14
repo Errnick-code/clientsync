@@ -5,6 +5,30 @@ subprojects {
         maven { url 'https://maven.fabricmc.net/' }
         mavenCentral()
     }
+
+    def shadeMsgpack = { p ->
+        def msgpack = p.configurations.create('msgpackBundled')
+        p.dependencies {
+            implementation 'org.msgpack:msgpack-core:0.9.9'
+            msgpackBundled 'org.msgpack:msgpack-core:0.9.9'
+        }
+        p.tasks.named('jar') {
+            from({ msgpack.collect { it.isDirectory() ? it : zipTree(it) } }) {
+                exclude 'META-INF/MANIFEST.MF'
+                exclude 'META-INF/*.SF'
+                exclude 'META-INF/*.DSA'
+                exclude 'META-INF/*.RSA'
+                exclude 'module-info.class'
+            }
+        }
+    }
+    afterEvaluate { p ->
+        if (p.plugins.hasPlugin('fabric-loom')
+                || p.plugins.hasPlugin('net.fabricmc.fabric-loom')
+                || p.plugins.hasPlugin('net.fabricmc.fabric-loom-remap')) {
+            shadeMsgpack(p)
+        }
+    }
 }
 
 def clientVersionProjects = [
@@ -49,7 +73,7 @@ task generateMergedModJson {
 {
   "schemaVersion": 1,
   "id": "clientsync_multiloader",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "name": "ClientSync",
   "description": "Client-side companion for the ClientSync modpack installer, keeping your mods and files synced with the server.",
   "authors": ["Errnick_"],
@@ -105,7 +129,7 @@ task build(type: Jar, dependsOn: [
 ]) {
     group             = 'clientsync'
     description       = 'JiJ main build'
-    archiveBaseName   = 'clientsync-1.1.0+1.20-26.2'
+    archiveBaseName   = 'clientsync-1.3.0+1.20-26.2'
     archiveClassifier = ''
     archiveVersion    = ''
     destinationDirectory = layout.buildDirectory.dir('libs')

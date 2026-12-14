@@ -1,14 +1,21 @@
 package dev.errnicraft.clientsync.server;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.errnicraft.clientsync.model.ManifestCodec;
+import dev.errnicraft.clientsync.model.ManifestFile;
+import dev.errnicraft.clientsync.model.ManifestMod;
+import dev.errnicraft.clientsync.model.ManifestRemoved;
+import dev.errnicraft.clientsync.model.SyncManifest;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -21,7 +28,7 @@ import org.slf4j.LoggerFactory;
 public class ManifestBuilder {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("ClientSync/Manifest");
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Gson GSON = new Gson();
 
     public static class ModEntry {
         public String mod_id;
@@ -72,11 +79,61 @@ public class ManifestBuilder {
         return serverDir.resolve("clientsync/manifests");
     }
 
+    private static final Object REBUILD_LOCK = new Object();
+    private static String lastFreshKey;
+
+    public static void ensureFresh(Path serverDir) {
+        synchronized (REBUILD_LOCK) {
+            try {
+                String key = freshKey(serverDir);
+                if (key.equals(lastFreshKey)) return;
+                new ManifestBuilder(serverDir).rebuildLocked(key);
+                LOGGER.info("[ClientSync] Client folder changed, manifests rebuilt");
+            } catch (Exception e) {
+                LOGGER.error("[ClientSync] Manifest auto-rebuild failed", e);
+            }
+        }
+    }
+
+    private static String freshKey(Path serverDir) throws IOException {
+        return serverDir + "|" + fingerprint(serverDir.resolve("clientsync/client"));
+    }
+
+    private static String fingerprint(Path clientDir) throws IOException {
+        if (!Files.isDirectory(clientDir)) return "absent";
+        StringBuilder sb = new StringBuilder();
+        try (var stream = Files.walk(clientDir)) {
+            for (Path f : stream.filter(Files::isRegularFile).sorted().toList()) {
+                sb.append(clientDir.relativize(f).toString().replace('\\', '/'))
+                        .append('|').append(Files.size(f))
+                        .append('|').append(Files.getLastModifiedTime(f).toMillis())
+                        .append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void writeBytes(Path file, byte[] value) throws IOException {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.write(tmp, value);
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     public void rebuild() throws IOException {
         rebuild(null);
     }
 
     public void rebuild(ServerConfig config) throws IOException {
+        synchronized (REBUILD_LOCK) {
+            rebuildLocked(freshKey(serverDir));
+        }
+    }
+
+    private void rebuildLocked(String freshKey) throws IOException {
         Path clientDir = clientDir();
         Path manifestsDir = manifestsDir();
 
@@ -103,7 +160,7 @@ public class ManifestBuilder {
                 }
             }
         }
-        Files.writeString(manifestsDir.resolve("global.json"), GSON.toJson(global));
+        writeBytes(manifestsDir.resolve("global.msgpack"), ManifestCodec.global(toModelFiles(global.files)));
 
         java.util.Set<String> currentModIds = new java.util.HashSet<>();
         java.util.Map<String, java.util.Set<String>> currentFilesByFolder = new java.util.HashMap<>();
@@ -125,6 +182,26 @@ public class ManifestBuilder {
                 }
             }
         }
+
+        if (!modsFolderPresent) {
+            writeBytes(manifestsDir.resolve("mods.msgpack"),
+                    ManifestCodec.manifest("mods", new ArrayList<>(), new ArrayList<>()));
+        }
+
+        try (var stream = Files.list(manifestsDir)) {
+            for (Path file : stream.filter(Files::isRegularFile).toList()) {
+                String name = file.getFileName().toString();
+                if (!isManifestFile(name) || isSpecialName(name)) continue;
+                try {
+                    String folder = baseName(name);
+                    if (currentFilesByFolder.containsKey(folder)) continue;
+                    writeBytes(manifestsDir.resolve(folder + ".msgpack"),
+                            ManifestCodec.manifest(folder, null, new ArrayList<>()));
+                } catch (Exception ignored) {}
+            }
+        }
+
+        cleanupJsonManifests(manifestsDir);
 
         java.util.List<RemovedEntry> newlyRemoved = new ArrayList<>();
 
@@ -155,21 +232,18 @@ public class ManifestBuilder {
         }
 
         rewriteRemoved(manifestsDir, newlyRemoved, currentModIds, currentFilesByFolder);
+        lastFreshKey = freshKey;
     }
 
     private java.util.Map<String, String> readPreviousModIds(Path manifestsDir) {
         java.util.Map<String, String> result = new java.util.HashMap<>();
-        Path modsJson = manifestsDir.resolve("mods.json");
-        if (!Files.isRegularFile(modsJson)) return result;
-        try {
-            String json = Files.readString(modsJson);
-            Manifest manifest = GSON.fromJson(json, Manifest.class);
-            if (manifest != null && manifest.mods != null) {
-                for (ModEntry me : manifest.mods) {
-                    result.put(me.mod_id, me.file_name);
-                }
+        SyncManifest manifest = readManifestFile(manifestsDir.resolve("mods.msgpack"));
+        if (manifest == null) manifest = readManifestFile(manifestsDir.resolve("mods.json"));
+        if (manifest != null && manifest.mods != null) {
+            for (ManifestMod me : manifest.mods) {
+                result.put(me.modId, me.fileName);
             }
-        } catch (Exception ignored) {}
+        }
         return result;
     }
 
@@ -177,16 +251,29 @@ public class ManifestBuilder {
         java.util.Map<String, java.util.Set<String>> result = new java.util.HashMap<>();
         if (!Files.isDirectory(manifestsDir)) return result;
         try (var stream = Files.list(manifestsDir)) {
-            for (Path file : stream.toList()) {
+            List<Path> all = stream.toList();
+            for (Path file : all) {
                 String name = file.getFileName().toString();
-                if (!name.endsWith(".json") || name.equals("global.json")
-                        || name.equals("mods.json") || name.equals("removed.json")) continue;
+                if (!name.endsWith(".msgpack") || isSpecialName(name)) continue;
                 try {
-                    Manifest manifest = GSON.fromJson(Files.readString(file), Manifest.class);
-                    if (manifest == null || manifest.files == null || manifest.folder == null) continue;
+                    SyncManifest manifest = readManifestFile(file);
+                    if (manifest == null || manifest.files == null) continue;
                     java.util.Set<String> paths = new java.util.HashSet<>();
-                    for (FileEntry fe : manifest.files) paths.add(fe.path);
-                    result.put(manifest.folder, paths);
+                    for (ManifestFile fe : manifest.files) paths.add(fe.path);
+                    result.put(baseName(name), paths);
+                } catch (Exception ignored) {}
+            }
+            for (Path file : all) {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".json") || isSpecialName(name)) continue;
+                try {
+                    String base = baseName(name);
+                    if (result.containsKey(base)) continue;
+                    SyncManifest manifest = readManifestFile(file);
+                    if (manifest == null || manifest.files == null) continue;
+                    java.util.Set<String> paths = new java.util.HashSet<>();
+                    for (ManifestFile fe : manifest.files) paths.add(fe.path);
+                    result.put(base, paths);
                 } catch (Exception ignored) {}
             }
         } catch (IOException ignored) {}
@@ -196,8 +283,7 @@ public class ManifestBuilder {
     private void rewriteRemoved(Path manifestsDir, List<RemovedEntry> newlyRemoved,
                                  java.util.Set<String> currentModIds,
                                  java.util.Map<String, java.util.Set<String>> currentFilesByFolder) throws IOException {
-        Path removedJson = manifestsDir.resolve("removed.json");
-        RemovedManifest removed = loadRemoved(removedJson);
+        RemovedManifest removed = loadRemoved(manifestsDir);
 
         java.util.Set<String> currentKeys = new java.util.HashSet<>();
         for (String modId : currentModIds) currentKeys.add("MOD:" + modId);
@@ -224,17 +310,27 @@ public class ManifestBuilder {
 
         RemovedManifest out = new RemovedManifest();
         out.removed = result;
-        Files.writeString(removedJson, GSON.toJson(out));
+        java.util.List<ManifestRemoved> modelRemoved = new ArrayList<>();
+        for (RemovedEntry re : result) modelRemoved.add(new ManifestRemoved(re.category, re.key, re.fileName));
+        writeBytes(manifestsDir.resolve("removed.msgpack"), ManifestCodec.removed(modelRemoved));
     }
 
-    private RemovedManifest loadRemoved(Path removedJson) {
+    private RemovedManifest loadRemoved(Path manifestsDir) {
         RemovedManifest result = new RemovedManifest();
-        if (!Files.isRegularFile(removedJson)) return result;
         try {
-            String json = Files.readString(removedJson);
-            RemovedManifest parsed = GSON.fromJson(json, RemovedManifest.class);
-            if (parsed != null && parsed.removed != null) {
-                result.removed.addAll(parsed.removed);
+            Path file = manifestsDir.resolve("removed.msgpack");
+            if (!Files.isRegularFile(file)) file = manifestsDir.resolve("removed.json");
+            if (!Files.isRegularFile(file)) return result;
+            if (file.getFileName().toString().endsWith(".msgpack")) {
+                SyncManifest manifest = ManifestCodec.read(Files.readAllBytes(file));
+                if (manifest != null && manifest.removed != null) {
+                    for (ManifestRemoved re : manifest.removed) result.removed.add(toRemovedEntry(re));
+                }
+            } else {
+                RemovedManifest parsed = GSON.fromJson(Files.readString(file), RemovedManifest.class);
+                if (parsed != null && parsed.removed != null) {
+                    result.removed.addAll(parsed.removed);
+                }
             }
         } catch (Exception ignored) {}
         return result;
@@ -248,7 +344,8 @@ public class ManifestBuilder {
 
         scanMods(modsDir, modsDir, manifest);
         manifest.mods = resolveDuplicateModIds(manifest.mods);
-        Files.writeString(manifestsDir.resolve("mods.json"), GSON.toJson(manifest));
+        writeBytes(manifestsDir.resolve("mods.msgpack"),
+                ManifestCodec.manifest("mods", toModelMods(manifest.mods, "mods"), toModelFiles(manifest.files)));
         return manifest.mods;
     }
 
@@ -346,7 +443,7 @@ public class ManifestBuilder {
             ZipEntry ze = zf.getEntry("fabric.mod.json");
             if (ze != null) {
                 try (InputStream is = zf.getInputStream(ze)) {
-                    JsonObject obj = JsonParser.parseString(new String(is.readAllBytes())).getAsJsonObject();
+                    JsonObject obj = JsonParser.parseString(new String(is.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
                     me.mod_id = obj.has("id") ? obj.get("id").getAsString() : jar.getFileName().toString();
                     me.version = obj.has("version") ? obj.get("version").getAsString() : "unknown";
                 }
@@ -368,7 +465,8 @@ public class ManifestBuilder {
         manifest.files = new ArrayList<>();
 
         scanFiles(folderName, dir, dir, manifest);
-        Files.writeString(manifestsDir.resolve(folderName + ".json"), GSON.toJson(manifest));
+        writeBytes(manifestsDir.resolve(folderName + ".msgpack"),
+                ManifestCodec.manifest(folderName, null, toModelFiles(manifest.files)));
 
         java.util.Set<String> paths = new java.util.HashSet<>();
         for (FileEntry fe : manifest.files) paths.add(fe.path);
@@ -407,5 +505,73 @@ public class ManifestBuilder {
         } catch (Exception e) {
             throw new IOException("sha256 failed", e);
         }
+    }
+
+    private static SyncManifest readManifestFile(Path file) {
+        try {
+            if (file.getFileName().toString().endsWith(".msgpack")) {
+                return ManifestCodec.read(Files.readAllBytes(file));
+            }
+            return readLegacyJson(file);
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    private static SyncManifest readLegacyJson(Path file) throws IOException {
+        String json = Files.readString(file);
+        Manifest manifest = GSON.fromJson(json, Manifest.class);
+        if (manifest == null) return null;
+        return new SyncManifest(
+                manifest.mods == null ? new ArrayList<>() : toModelMods(manifest.mods, manifest.folder),
+                manifest.files == null ? new ArrayList<>() : toModelFiles(manifest.files),
+                new ArrayList<>());
+    }
+
+    private static List<ManifestMod> toModelMods(List<ModEntry> mods, String folder) {
+        List<ManifestMod> result = new ArrayList<>();
+        for (ModEntry me : mods) {
+            result.add(new ManifestMod(me.mod_id, me.version, me.hash, me.path, me.file_name, me.size, folder));
+        }
+        return result;
+    }
+
+    private static List<ManifestFile> toModelFiles(List<FileEntry> files) {
+        List<ManifestFile> result = new ArrayList<>();
+        for (FileEntry fe : files) {
+            result.add(new ManifestFile(fe.path, fe.hash, fe.path, fe.size, ""));
+        }
+        return result;
+    }
+
+    private static RemovedEntry toRemovedEntry(ManifestRemoved re) {
+        RemovedEntry entry = new RemovedEntry();
+        entry.category = re.category;
+        entry.key = re.key;
+        entry.fileName = re.fileName;
+        return entry;
+    }
+
+    private static boolean isManifestFile(String name) {
+        return name.endsWith(".msgpack") || name.endsWith(".json");
+    }
+
+    private static boolean isSpecialName(String name) {
+        String base = baseName(name);
+        return base.equals("global") || base.equals("mods") || base.equals("removed");
+    }
+
+    private static String baseName(String name) {
+        if (name.endsWith(".msgpack")) return name.substring(0, name.length() - 8);
+        if (name.endsWith(".json")) return name.substring(0, name.length() - 5);
+        return name;
+    }
+
+    private static void cleanupJsonManifests(Path manifestsDir) {
+        if (!Files.isDirectory(manifestsDir)) return;
+        try (var stream = Files.list(manifestsDir)) {
+            for (Path file : stream.toList()) {
+                if (file.getFileName().toString().endsWith(".json")) Files.deleteIfExists(file);
+            }
+        } catch (IOException ignored) {}
     }
 }

@@ -6,6 +6,7 @@ import dev.errnicraft.clientsync.model.SyncManifest;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -127,12 +128,11 @@ public class LocalIndex {
                 if (!fileName.endsWith(".jar")) continue;
 
                 String hash = safeSha256(entry);
-                String modId = readModId(entry, fileName);
-                String version = readModVersion(entry);
+                String[] meta = readModMeta(entry, fileName);
 
-                ModEntry me = new ModEntry(modId, version, hash, fileName, entry);
+                ModEntry me = new ModEntry(meta[0], meta[1], hash, fileName, entry);
                 mods.put(fileName, me);
-                modsByModId.computeIfAbsent(modId, k -> new ArrayList<>()).add(me);
+                modsByModId.computeIfAbsent(me.modId, k -> new ArrayList<>()).add(me);
             }
         } catch (IOException ignored) {}
     }
@@ -158,30 +158,20 @@ public class LocalIndex {
         }
     }
 
-    private String readModId(Path jar, String fileName) {
+    private String[] readModMeta(Path jar, String fileName) {
+        String modId = fileName.replaceAll("\\.jar$", "");
+        String version = "unknown";
         try (ZipFile zf = new ZipFile(jar.toFile())) {
             ZipEntry ze = zf.getEntry("fabric.mod.json");
             if (ze != null) {
                 try (InputStream is = zf.getInputStream(ze)) {
-                    JsonObject obj = JsonParser.parseString(new String(is.readAllBytes())).getAsJsonObject();
-                    if (obj.has("id")) return obj.get("id").getAsString();
+                    JsonObject obj = JsonParser.parseString(new String(is.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+                    if (obj.has("id")) modId = obj.get("id").getAsString();
+                    if (obj.has("version")) version = obj.get("version").getAsString();
                 }
             }
         } catch (Exception ignored) {}
-        return fileName.replaceAll("\\.jar$", "");
-    }
-
-    private String readModVersion(Path jar) {
-        try (ZipFile zf = new ZipFile(jar.toFile())) {
-            ZipEntry ze = zf.getEntry("fabric.mod.json");
-            if (ze != null) {
-                try (InputStream is = zf.getInputStream(ze)) {
-                    JsonObject obj = JsonParser.parseString(new String(is.readAllBytes())).getAsJsonObject();
-                    if (obj.has("version")) return obj.get("version").getAsString();
-                }
-            }
-        } catch (Exception ignored) {}
-        return "unknown";
+        return new String[]{modId, version};
     }
 
     private String safeSha256(Path file) {
